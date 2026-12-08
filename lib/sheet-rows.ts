@@ -16,6 +16,8 @@ const installmentHeaders: Record<string, string> = {
   last_name: "last_name",
   "sales order no.": "sales_order_no",
   "sales order no": "sales_order_no",
+  "sales order no. internal id": "sales_order_no_internal_id",
+  "sales order no internal id": "sales_order_no_internal_id",
   "date of purchase": "date_of_purchase",
   "purchase date": "date_of_purchase",
   purchase_date: "date_of_purchase",

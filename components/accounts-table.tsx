@@ -36,6 +36,7 @@ const columns = [
   "Sales order No.",
   "Location",
   "Actions",
+  "Sales order No. internal ID",
 ]
 
 type Account = {
@@ -47,6 +48,7 @@ type Account = {
   purchaseDate: string
   salesOrderNo: string
   location: string
+  salesOrderInternalId: string
 }
 
 const purchaseDate = new Intl.DateTimeFormat("en-US", {
@@ -100,6 +102,9 @@ function readAccounts(payload: unknown): Account[] {
         purchaseDate: formatPurchaseDate(textOf(row.purchase_date)),
         salesOrderNo: textOf(row.so_number) || "—",
         location: locationOf(row.location) || "—",
+        salesOrderInternalId:
+          nameOf(row, "sales_order_no_internal_id", "so_internal_id", "sales_order_internal_id") ||
+          "—",
       },
     ]
   })
@@ -308,6 +313,11 @@ export function AccountsTable({
                         View
                       </Link>
                     </Button>
+                  </TableCell>
+                  <TableCell className="px-5 py-3">
+                    <span className="inline-flex rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold tracking-wide text-sky-800 ring-1 ring-sky-200">
+                      {account.salesOrderInternalId}
+                    </span>
                   </TableCell>
                 </TableRow>
               ))
