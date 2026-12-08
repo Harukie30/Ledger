@@ -5,6 +5,15 @@ export type UploadRow = Record<string, string | number | null>
 const installmentHeaders: Record<string, string> = {
   "internal id": "internal_id",
   "customer name": "customer_name",
+  "first name": "first_name",
+  firstname: "first_name",
+  first_name: "first_name",
+  "middle name": "middle_name",
+  middlename: "middle_name",
+  middle_name: "middle_name",
+  "last name": "last_name",
+  lastname: "last_name",
+  last_name: "last_name",
   "sales order no.": "sales_order_no",
   "sales order no": "sales_order_no",
   "date of purchase": "date_of_purchase",
@@ -69,7 +78,7 @@ export async function uploadRows(file: File, title: string): Promise<UploadRow[]
   if (title === "Payment") {
     return mapRows(await readXlsxGrid(file), paymentHeaders, ["document_number", "name"], "payment")
   }
-  return mapRows(await readXlsxGrid(file), installmentHeaders, ["internal_id", "customer_name"], "installment")
+  return mapRows(await readXlsxGrid(file), installmentHeaders, ["internal_id"], "installment")
 }
 
 function mapRows(
@@ -89,14 +98,29 @@ function mapRows(
     throw new Error(
       kind === "payment"
         ? "The sheet needs Document Number and Name columns."
-        : "The sheet needs Internal ID and Customer name columns.",
+        : "The sheet needs an Internal ID column.",
     )
+  }
+  if (
+    kind === "installment" &&
+    !names.includes("customer_name") &&
+    !names.includes("first_name")
+  ) {
+    throw new Error("The sheet needs a Customer name column or a First name column.")
   }
 
   const rows: UploadRow[] = []
   for (const line of grid.slice(1)) {
     const row: UploadRow = {}
     for (const [index, key] of columns) row[key] = cast(kind, key, line[index] ?? null)
+    if (kind === "installment") {
+      const fullName = [row.first_name, row.middle_name, row.last_name]
+        .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
+        .join(" ")
+      if ((row.customer_name == null || row.customer_name === "") && fullName) {
+        row.customer_name = fullName
+      }
+    }
     if (required.every((key) => row[key] == null || row[key] === "")) continue
     rows.push(row)
   }

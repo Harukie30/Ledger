@@ -29,7 +29,9 @@ import { apiService, toApiErrorMessage } from "@/lib/apiService"
 
 const columns = [
   "Internal ID",
-  "Customer name",
+  "First name",
+  "Middle name",
+  "Last name",
   "Date of purchase",
   "Sales order No.",
   "Location",
@@ -39,7 +41,9 @@ const columns = [
 type Account = {
   id: string
   internalId: string
-  customerName: string
+  firstName: string
+  middleName: string
+  lastName: string
   purchaseDate: string
   salesOrderNo: string
   location: string
@@ -83,11 +87,16 @@ function readAccounts(payload: unknown): Account[] {
     const row = item as Record<string, unknown>
     const id = textOf(row.id)
     if (!id) return []
+    const firstName = nameOf(row, "first_name", "firstname")
+    const middleName = nameOf(row, "middle_name", "middlename")
+    const lastName = nameOf(row, "last_name", "lastname")
     return [
       {
         id,
         internalId: textOf(row.internal_id) || "—",
-        customerName: textOf(row.customer_name) || "—",
+        firstName: firstName || (!middleName && !lastName ? textOf(row.customer_name) : "") || "—",
+        middleName: middleName || "—",
+        lastName: lastName || "—",
         purchaseDate: formatPurchaseDate(textOf(row.purchase_date)),
         salesOrderNo: textOf(row.so_number) || "—",
         location: locationOf(row.location) || "—",
@@ -118,10 +127,20 @@ function pageNumbers(current: number, last: number) {
   return items
 }
 
-function initials(name: string) {
-  const parts = name.split(/\s+/).filter(Boolean)
-  const letters = parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "")
+function initials(firstName: string, lastName: string) {
+  const letters = [firstName, lastName]
+    .filter((part) => part && part !== "—")
+    .map((part) => part.trim()[0]?.toUpperCase() ?? "")
+    .filter(Boolean)
   return letters.join("") || "?"
+}
+
+function nameOf(row: Record<string, unknown>, ...keys: string[]) {
+  for (const key of keys) {
+    const value = textOf(row[key]).trim()
+    if (value) return value
+  }
+  return ""
 }
 
 export function AccountsTable({
@@ -260,11 +279,13 @@ export function AccountsTable({
                   <TableCell className="px-5 py-3">
                     <div className="flex items-center gap-3">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-800 text-xs font-semibold text-white">
-                        {initials(account.customerName)}
+                        {initials(account.firstName, account.lastName)}
                       </span>
-                      <span className="font-medium text-blue-950">{account.customerName}</span>
+                      <span className="font-medium text-blue-950">{account.firstName}</span>
                     </div>
                   </TableCell>
+                  <TableCell className="px-5 py-3 text-blue-950/80">{account.middleName}</TableCell>
+                  <TableCell className="px-5 py-3 font-medium text-blue-950">{account.lastName}</TableCell>
                   <TableCell className="px-5 py-3 text-blue-950/80">{account.purchaseDate}</TableCell>
                   <TableCell className="px-5 py-3">
                     <span className="inline-flex rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold tracking-wide text-sky-800 ring-1 ring-sky-200">
