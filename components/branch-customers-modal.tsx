@@ -67,10 +67,15 @@ function readCustomers(payload: unknown): BranchCustomer[] {
     const row = item as Record<string, unknown>
     const internalId = textOf(row.internal_id)
     if (!internalId) return []
+    const customerName =
+      [textOf(row.customer_fname), textOf(row.customer_mname), textOf(row.customer_lname)]
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .join(" ") || textOf(row.customer_name)
     return [
       {
         internalId,
-        customerName: textOf(row.customer_name) || "—",
+        customerName: customerName || "—",
         purchaseDate: formatDate(textOf(row.purchase_date)),
         salesOrderNo: textOf(row.so_number) || "—",
       },

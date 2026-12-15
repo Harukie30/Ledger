@@ -89,21 +89,22 @@ function readAccounts(payload: unknown): Account[] {
     const row = item as Record<string, unknown>
     const id = textOf(row.id)
     if (!id) return []
-    const firstName = nameOf(row, "first_name", "firstname")
-    const middleName = nameOf(row, "middle_name", "middlename")
-    const lastName = nameOf(row, "last_name", "lastname")
+    const firstName = nameOf(row, "customer_fname", "first_name", "firstname", "firstName")
+    const middleName = nameOf(row, "customer_mname", "middle_name", "middlename", "middleName")
+    const lastName = nameOf(row, "customer_lname", "last_name", "lastname", "lastName")
+    const fullName = textOf(row.customer_name).trim()
     return [
       {
         id,
         internalId: textOf(row.internal_id) || "—",
-        firstName: firstName || (!middleName && !lastName ? textOf(row.customer_name) : "") || "—",
+        firstName: firstName || (!middleName && !lastName ? fullName : "") || "—",
         middleName: middleName || "—",
         lastName: lastName || "—",
         purchaseDate: formatPurchaseDate(textOf(row.purchase_date)),
         salesOrderNo: textOf(row.so_number) || "—",
         location: locationOf(row.location) || "—",
         salesOrderInternalId:
-          nameOf(row, "sales_order_no_internal_id", "so_internal_id", "sales_order_internal_id") ||
+          nameOf(row, "so_internal_id", "sales_order_no_internal_id", "sales_order_internal_id") ||
           "—",
       },
     ]

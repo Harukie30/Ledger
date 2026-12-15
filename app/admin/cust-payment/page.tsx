@@ -171,7 +171,32 @@ function readRemarks(value: unknown, editedBy?: string, voided = false): Payment
 
 function installmentOf(value: unknown) {
   if (!value || typeof value !== "object") return null
-  return value as { customer_name?: unknown; so_number?: unknown; name?: unknown }
+  return value as {
+    customer_name?: unknown
+    customer_fname?: unknown
+    customer_mname?: unknown
+    customer_lname?: unknown
+    so_number?: unknown
+    name?: unknown
+  }
+}
+
+function installmentCustomerName(installment: {
+  customer_name?: unknown
+  customer_fname?: unknown
+  customer_mname?: unknown
+  customer_lname?: unknown
+  name?: unknown
+} | null) {
+  if (!installment) return ""
+  return (
+    [textOf(installment.customer_fname), textOf(installment.customer_mname), textOf(installment.customer_lname)]
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .join(" ") ||
+    textOf(installment.customer_name) ||
+    textOf(installment.name)
+  )
 }
 
 function readPayment(item: unknown): PaymentRow | null {
@@ -250,8 +275,7 @@ function readPayment(item: unknown): PaymentRow | null {
     documentNumber: textOf(row.document_number) || "—",
     date: formatDate(dateRaw) || dateRaw || "—",
     name:
-      textOf(installment?.customer_name) ||
-      textOf(installment?.name) ||
+      installmentCustomerName(installment) ||
       textOf(row.name) ||
       textOf(row.customer_name) ||
       "—",
