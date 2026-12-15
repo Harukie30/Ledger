@@ -25,7 +25,9 @@ function isExcelFile(file: File) {
 
 export const installmentColumns = [
   "Internal ID",
-  "Customer name",
+  "First name",
+  "Middle name",
+  "Last name",
   "Sales Order No.",
   "Date of Purchase",
   "Principal Date",
@@ -41,6 +43,7 @@ export const installmentColumns = [
   "Location",
   "Item class",
   "Rebate amount",
+  "Sales Order No. Internal ID",
 ]
 
 export const paymentColumns = [

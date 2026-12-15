@@ -891,9 +891,14 @@ function readAccount(payload: unknown) {
   const itemClass = textOf(account.item_class)
   const itemUnit = textOf(account.item) || itemClass
   const rebateAmount = textOf(account.rebate_amount)
+  const customerName =
+    [textOf(account.customer_fname), textOf(account.customer_mname), textOf(account.customer_lname)]
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .join(" ") || textOf(account.customer_name)
   const customer: LedgerCustomer = {
     internalId: textOf(account.internal_id),
-    customerName: textOf(account.customer_name),
+    customerName,
     customerId: textOf(account.customer_id) || textOf(account.internal_id),
     purchaseDate: formatDate(purchaseRaw),
     salesOrderNo: textOf(account.so_number) || textOf(account.sales_order_no),
@@ -1010,10 +1015,15 @@ function readMatches(payload: unknown): AccountMatch[] {
     const row = item as Record<string, unknown>
     const id = textOf(row.id)
     if (!id) return []
+    const customerName =
+      [textOf(row.customer_fname), textOf(row.customer_mname), textOf(row.customer_lname)]
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .join(" ") || textOf(row.customer_name)
     return [{
       id,
       internalId: textOf(row.internal_id),
-      customerName: textOf(row.customer_name),
+      customerName,
       purchaseDate: formatDate(textOf(row.purchase_date)),
       salesOrderNo: textOf(row.so_number),
       location: locationOf(row.location),
