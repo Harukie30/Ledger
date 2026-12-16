@@ -28,22 +28,19 @@ import {
 import { apiService, toApiErrorMessage } from "@/lib/apiService"
 
 const columns = [
-  "Internal ID",
-  "First name",
-  "Middle name",
-  "Last name",
+  "Sales order No. internal ID",
+  "Name",
   "Date of purchase",
   "Sales order No.",
   "Location",
   "Actions",
-  "Sales order No. internal ID",
 ]
 
 type Account = {
   id: string
   internalId: string
+  name: string
   firstName: string
-  middleName: string
   lastName: string
   purchaseDate: string
   salesOrderNo: string
@@ -92,14 +89,15 @@ function readAccounts(payload: unknown): Account[] {
     const firstName = nameOf(row, "customer_fname", "first_name", "firstname", "firstName")
     const middleName = nameOf(row, "customer_mname", "middle_name", "middlename", "middleName")
     const lastName = nameOf(row, "customer_lname", "last_name", "lastname", "lastName")
-    const fullName = textOf(row.customer_name).trim()
+    const fullName =
+      joinName(firstName, middleName, lastName) || textOf(row.customer_name).trim()
     return [
       {
         id,
         internalId: textOf(row.internal_id) || "—",
-        firstName: firstName || (!middleName && !lastName ? fullName : "") || "—",
-        middleName: middleName || "—",
-        lastName: lastName || "—",
+        name: fullName || "—",
+        firstName: firstName || fullName,
+        lastName,
         purchaseDate: formatPurchaseDate(textOf(row.purchase_date)),
         salesOrderNo: textOf(row.so_number) || "—",
         location: locationOf(row.location) || "—",
@@ -147,6 +145,10 @@ function nameOf(row: Record<string, unknown>, ...keys: string[]) {
     if (value) return value
   }
   return ""
+}
+
+function joinName(...parts: string[]) {
+  return parts.map((part) => part.trim()).filter(Boolean).join(" ")
 }
 
 export function AccountsTable({
@@ -279,7 +281,7 @@ export function AccountsTable({
                 <TableRow key={account.id} className="hover:bg-blue-50/70">
                   <TableCell className="px-5 py-3">
                     <span className="inline-flex rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold tracking-wide text-blue-800 ring-1 ring-blue-200">
-                      {account.internalId}
+                      {account.salesOrderInternalId}
                     </span>
                   </TableCell>
                   <TableCell className="px-5 py-3">
@@ -287,11 +289,9 @@ export function AccountsTable({
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-800 text-xs font-semibold text-white">
                         {initials(account.firstName, account.lastName)}
                       </span>
-                      <span className="font-medium text-blue-950">{account.firstName}</span>
+                      <span className="font-medium text-blue-950">{account.name}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="px-5 py-3 text-blue-950/80">{account.middleName}</TableCell>
-                  <TableCell className="px-5 py-3 font-medium text-blue-950">{account.lastName}</TableCell>
                   <TableCell className="px-5 py-3 text-blue-950/80">{account.purchaseDate}</TableCell>
                   <TableCell className="px-5 py-3">
                     <span className="inline-flex rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold tracking-wide text-sky-800 ring-1 ring-sky-200">
@@ -314,11 +314,6 @@ export function AccountsTable({
                         View
                       </Link>
                     </Button>
-                  </TableCell>
-                  <TableCell className="px-5 py-3">
-                    <span className="inline-flex rounded-full bg-sky-50 px-2.5 py-1 text-xs font-semibold tracking-wide text-sky-800 ring-1 ring-sky-200">
-                      {account.salesOrderInternalId}
-                    </span>
                   </TableCell>
                 </TableRow>
               ))
