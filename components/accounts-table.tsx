@@ -28,8 +28,8 @@ import {
 import { apiService, toApiErrorMessage } from "@/lib/apiService"
 
 const columns = [
-  "Sales order No. internal ID",
-  "Name",
+  "Sales Order ID",
+  "Customer Name",
   "Date of purchase",
   "Sales order No.",
   "Location",
