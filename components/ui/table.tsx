@@ -16,6 +16,7 @@ function Table({
   const [canScrollLeft, setCanScrollLeft] = React.useState(false)
   const [canScrollRight, setCanScrollRight] = React.useState(false)
   const [stickyRightWidth, setStickyRightWidth] = React.useState(0)
+  const [stickyLeftWidth, setStickyLeftWidth] = React.useState(0)
 
   const overflowClass =
     containerClassName?.match(overflowClassPattern)?.join(" ") || "overflow-x-auto"
@@ -40,6 +41,19 @@ function Table({
       return Math.round(width)
     }
 
+    function stickyLeftInset(node: HTMLElement) {
+      const scrollerRect = node.getBoundingClientRect()
+      let width = 0
+      for (const cell of node.querySelectorAll("thead th")) {
+        const style = getComputedStyle(cell)
+        if (style.position !== "sticky") continue
+        const left = Number.parseFloat(style.left)
+        if (!Number.isFinite(left) || left < 0) continue
+        width = Math.max(width, cell.getBoundingClientRect().right - scrollerRect.left)
+      }
+      return Math.round(width)
+    }
+
     function update() {
       const node = scrollRef.current
       if (!node) return
@@ -50,6 +64,7 @@ function Table({
       setCanScrollLeft(overflow && scrollLeft > 1)
       setCanScrollRight(overflow && scrollLeft < maxX - 1)
       setStickyRightWidth(stickyRightInset(node))
+      setStickyLeftWidth(stickyLeftInset(node))
     }
 
     update()
@@ -87,8 +102,9 @@ function Table({
       </div>
       <div
         aria-hidden
+        style={{ left: stickyLeftWidth }}
         className={cn(
-          "pointer-events-none absolute inset-y-0 left-0 z-40 w-8 bg-gradient-to-r from-white via-white/70 to-transparent transition-opacity duration-200",
+          "pointer-events-none absolute inset-y-0 z-40 w-8 bg-gradient-to-r from-white via-white/70 to-transparent transition-opacity duration-200",
           horizontalOverflow ? (canScrollLeft ? "opacity-100" : "opacity-40") : "opacity-0"
         )}
       />

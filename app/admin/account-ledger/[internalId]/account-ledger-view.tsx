@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react"
 import { useParams, usePathname } from "next/navigation"
-import { BookOpen, ChevronDown, ChevronRight, Printer, Receipt, RefreshCw, Search, UserRound, type LucideIcon } from "lucide-react"
+import { BookOpen, ChevronDown, ChevronRight, Pin, PinOff, Printer, Receipt, RefreshCw, Search, UserRound, type LucideIcon } from "lucide-react"
 
 import { CustomerSetupForm } from "@/components/customer-setup-form"
 import { type LedgerCustomer } from "@/components/ledger-customers"
@@ -235,17 +235,110 @@ function LoanLedgerSummary({
   )
 }
 
+function freezeCellStyle(
+  cellIndex: number,
+  freezeCount: number,
+  lefts: number[],
+  backgroundColor: string,
+  stickTop = false,
+) {
+  if (cellIndex >= freezeCount && !stickTop) return undefined
+  return {
+    ...(stickTop ? { top: 0 } : {}),
+    ...(cellIndex < freezeCount ? { left: lefts[cellIndex] ?? 0 } : {}),
+    backgroundColor,
+  }
+}
+
+function freezeHeadClass(cellIndex: number, freezeCount: number) {
+  const base = "sticky top-0 bg-blue-50 px-3 text-xs whitespace-nowrap text-blue-950 sm:px-4 sm:text-sm"
+  if (cellIndex >= freezeCount) return `${base} z-20`
+  return `${base} z-40 ${
+    cellIndex === freezeCount - 1 ? "shadow-[4px_0_8px_-4px_rgba(15,23,42,0.18)]" : ""
+  }`
+}
+
+function freezeBodyClass(
+  cellIndex: number,
+  freezeCount: number,
+  tone: "row" | "expanded" | "sub",
+) {
+  const base = "px-3 text-xs whitespace-nowrap sm:px-4 sm:text-sm"
+  if (cellIndex >= freezeCount) return base
+  const edge = cellIndex === freezeCount - 1 ? " shadow-[4px_0_8px_-4px_rgba(15,23,42,0.18)]" : ""
+  if (tone === "expanded") {
+    return `sticky z-20 bg-blue-100 ${base}${edge}`
+  }
+  if (tone === "sub") {
+    return `sticky z-20 bg-yellow-200 ${base}${edge}`
+  }
+  return `sticky z-20 bg-white ${base}${edge}`
+}
+
+function freezeBodyColor(tone: "row" | "expanded" | "sub") {
+  if (tone === "expanded") return "#dbeafe"
+  if (tone === "sub") return "#fef08a"
+  return "#ffffff"
+}
+
+function FreezeToggle({
+  freezeColumns,
+  onChange,
+}: {
+  freezeColumns: boolean
+  onChange: (freeze: boolean) => void
+}) {
+  return (
+    <div className="inline-flex rounded-lg bg-white p-0.5 ring-1 ring-blue-200">
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className={`h-8 cursor-pointer border-0 px-3 shadow-none ${
+          freezeColumns
+            ? "bg-white text-blue-950 hover:bg-blue-50"
+            : "bg-blue-800 text-white hover:bg-blue-900 hover:text-white"
+        }`}
+        aria-pressed={!freezeColumns}
+        onClick={() => onChange(false)}
+      >
+        <PinOff className="size-3.5" />
+        Scrollable
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className={`h-8 cursor-pointer border-0 px-3 shadow-none ${
+          freezeColumns
+            ? "bg-blue-800 text-white hover:bg-blue-900 hover:text-white"
+            : "bg-white text-blue-950 hover:bg-blue-50"
+        }`}
+        aria-pressed={freezeColumns}
+        onClick={() => onChange(true)}
+      >
+        <Pin className="size-3.5" />
+        Unscrollable
+      </Button>
+    </div>
+  )
+}
+
 function RecordTable({
   columns,
   rows,
   empty,
+  freezeCount = 0,
 }: {
   columns: readonly string[]
   rows: ReactNode[][]
   empty: string
+  freezeCount?: number
 }) {
   // Rows may carry optional expandable content at index `columns.length`.
   const [openRows, setOpenRows] = useState<Set<number>>(new Set())
+  const hostRef = useRef<HTMLDivElement>(null)
+  const [freezeLefts, setFreezeLefts] = useState<number[]>([])
   const toggleRow = (index: number) =>
     setOpenRows((current) => {
       const next = new Set(current)
@@ -254,15 +347,51 @@ function RecordTable({
       return next
     })
 
+  useEffect(() => {
+    if (freezeCount <= 0) {
+      setFreezeLefts([])
+      return
+    }
+    const host = hostRef.current
+    if (!host) return
+
+    const update = () => {
+      const heads = host.querySelectorAll("thead th")
+      const next: number[] = []
+      let left = 0
+      for (let index = 0; index < freezeCount; index += 1) {
+        next.push(left)
+        const head = heads[index]
+        if (head) left += head.getBoundingClientRect().width
+      }
+      setFreezeLefts((current) =>
+        current.length === next.length && current.every((value, index) => value === next[index])
+          ? current
+          : next,
+      )
+    }
+
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(host)
+    const table = host.querySelector("table")
+    if (table) observer.observe(table)
+    return () => observer.disconnect()
+  }, [freezeCount, columns, rows])
+
   return (
-    <div className="flex min-h-[18rem] w-full min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-blue-200 sm:min-h-[22rem]">
+    <div
+      ref={hostRef}
+      className="flex min-h-[18rem] w-full min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-blue-200 sm:min-h-[22rem]"
+    >
       <Table containerClassName="min-h-0 max-w-full flex-1 overflow-auto">
-        <TableHeader className="sticky top-0 z-10 bg-blue-50 text-blue-950">
+        <TableHeader className="bg-blue-50 text-blue-950">
           <TableRow>
-            {columns.map((column) => (
+            {columns.map((column, cellIndex) => (
               <TableHead
                 key={column}
-                className="bg-blue-50 px-3 text-xs whitespace-nowrap text-blue-950 sm:px-4 sm:text-sm"
+                className={freezeHeadClass(cellIndex, freezeCount)}
+                style={freezeCellStyle(cellIndex, freezeCount, freezeLefts, "#eff6ff", true)}
               >
                 {column}
               </TableHead>
@@ -284,11 +413,23 @@ function RecordTable({
               const expanded = openRows.has(index)
               return (
                 <Fragment key={`ledger-row-${index}`}>
-                  <TableRow className={expanded ? "bg-blue-100/70 hover:bg-blue-100" : undefined}>
+                  <TableRow
+                    className={`group ${expanded ? "bg-blue-100/70 hover:bg-blue-100" : ""}`}
+                  >
                     {columns.map((column, cellIndex) => (
                       <TableCell
                         key={`ledger-cell-${index}-${cellIndex}-${column}`}
-                        className="px-3 text-xs whitespace-nowrap sm:px-4 sm:text-sm"
+                        className={freezeBodyClass(
+                          cellIndex,
+                          freezeCount,
+                          expanded ? "expanded" : "row",
+                        )}
+                        style={freezeCellStyle(
+                          cellIndex,
+                          freezeCount,
+                          freezeLefts,
+                          freezeBodyColor(expanded ? "expanded" : "row"),
+                        )}
                       >
                         {cellIndex === 0 && details ? (
                           <button
@@ -320,9 +461,15 @@ function RecordTable({
                           {columns.map((column, cellIndex) => (
                             <TableCell
                               key={`ledger-sub-cell-${index}-${subIndex}-${cellIndex}-${column}`}
-                              className={`px-3 text-xs whitespace-nowrap sm:px-4 sm:text-sm ${
+                              className={`${freezeBodyClass(cellIndex, freezeCount, "sub")} ${
                                 cellIndex === 0 ? "border-l-4 border-blue-400" : ""
                               }`}
+                              style={freezeCellStyle(
+                                cellIndex,
+                                freezeCount,
+                                freezeLefts,
+                                freezeBodyColor("sub"),
+                              )}
                             >
                               {cellIndex === 0 ? (
                                 <span className="pl-5 text-muted-foreground">{subRow[cellIndex]}</span>
@@ -362,6 +509,8 @@ function LedgerPanel({
   const hostRef = useRef<HTMLDivElement>(null)
   const [narrow, setNarrow] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [freezeColumns, setFreezeColumns] = useState(true)
+  const freezeCount = freezeColumns ? 3 : 0
 
   useEffect(() => {
     const el = hostRef.current
@@ -396,6 +545,14 @@ function LedgerPanel({
       <div className="w-full min-w-0 shrink-0">
         <LoanLedgerSummary title={title} customer={customer} branchView={branchView} />
       </div>
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <p className="mr-auto text-xs text-muted-foreground">
+          {freezeColumns
+            ? "Installment No., Due date, and Payment date stay in place while you scroll."
+            : "Every column scrolls together."}
+        </p>
+        <FreezeToggle freezeColumns={freezeColumns} onChange={setFreezeColumns} />
+      </div>
       {narrow ? (
         <>
           <div className="flex shrink-0 flex-col gap-3 rounded-xl bg-white px-4 py-4 shadow-md ring-1 ring-blue-200 sm:px-5">
@@ -417,19 +574,24 @@ function LedgerPanel({
           <Drawer direction="bottom" open={drawerOpen} onOpenChange={setDrawerOpen}>
             <DrawerContent className="flex h-[90vh] max-h-[90vh] flex-col bg-white data-[vaul-drawer-direction=bottom]:mt-8 data-[vaul-drawer-direction=bottom]:max-h-[90vh]">
               <DrawerHeader className="shrink-0 border-b border-blue-100 text-left">
-                <DrawerTitle className="text-blue-950">Loan ledger</DrawerTitle>
-                <DrawerDescription>
-                  Scroll sideways and up/down to review every installment column.
-                </DrawerDescription>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <DrawerTitle className="text-blue-950">Loan ledger</DrawerTitle>
+                    <DrawerDescription>
+                      Scroll sideways and up/down to review every installment column.
+                    </DrawerDescription>
+                  </div>
+                  <FreezeToggle freezeColumns={freezeColumns} onChange={setFreezeColumns} />
+                </div>
               </DrawerHeader>
               <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3 pb-6">
-                <RecordTable columns={columns} rows={rows} empty={empty} />
+                <RecordTable columns={columns} rows={rows} empty={empty} freezeCount={freezeCount} />
               </div>
             </DrawerContent>
           </Drawer>
         </>
       ) : (
-        <RecordTable columns={columns} rows={rows} empty={empty} />
+        <RecordTable columns={columns} rows={rows} empty={empty} freezeCount={freezeCount} />
       )}
     </div>
   )
