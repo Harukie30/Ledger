@@ -18,6 +18,9 @@ const installmentHeaders: Record<string, string> = {
   "sales order no": "sales_order_no",
   "sales order no. internal id": "sales_order_no_internal_id",
   "sales order no internal id": "sales_order_no_internal_id",
+  "so internal id": "sales_order_no_internal_id",
+  so_internal_id: "sales_order_no_internal_id",
+  "sales order id": "sales_order_no_internal_id",
   "date of purchase": "date_of_purchase",
   "purchase date": "date_of_purchase",
   purchase_date: "date_of_purchase",
@@ -47,6 +50,8 @@ const installmentHeaders: Record<string, string> = {
   item_class: "item_class",
   "rebate amount": "rebate_amount",
   rebate_amount: "rebate_amount",
+  "extended rebate": "extended_rebate",
+  extended_rebate: "extended_rebate",
 }
 
 const paymentHeaders: Record<string, string> = {
@@ -74,6 +79,7 @@ const installmentAmounts = new Set([
   "financed_amount",
   "loan_amount",
   "rebate_amount",
+  "extended_rebate",
 ])
 
 export async function uploadRows(file: File, title: string): Promise<UploadRow[]> {

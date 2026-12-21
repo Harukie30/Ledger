@@ -218,6 +218,11 @@ function readPayment(item: unknown): PaymentRow | null {
     textOf(row.isrebatable) ||
     textOf(row.is_rebatable)
   const rebate = rebateRaw.toLowerCase()
+  const extendedRaw =
+    textOf(row.extended_rebate) ||
+    textOf(row.extendedRebate) ||
+    textOf(row.is_extended_rebate)
+  const extended = extendedRaw.toLowerCase()
   const dateRaw = textOf(row.payment_date) || textOf(row.date)
   const editedByRecord =
     row.editedBy && typeof row.editedBy === "object"
@@ -295,6 +300,14 @@ function readPayment(item: unknown): PaymentRow | null {
         : rebate === "no" || rebate === "0"
           ? "No"
           : rebateRaw,
+    extendedRebate:
+      extended === "yes" || extended === "1" || extended === "true"
+        ? "Yes"
+        : extended === "no" || extended === "0" || extended === "false"
+          ? "No"
+          : extendedRaw,
+    adjustPayment:
+      Number(row.adjust_payment ?? row.adjustPayment ?? row.payment_adjustment) || 0,
     genericCollector: textOf(row.generic_collector),
     location: locationOf(row.location),
     locationId: relationId(row.location, row.location_id),
@@ -358,6 +371,13 @@ function paymentPayload(payment: ViewPayment, remarks: string): Record<string, u
         : payment.eligibleForRebate.toLowerCase() === "no"
           ? 0
           : payment.eligibleForRebate,
+    extended_rebate:
+      payment.extendedRebate.toLowerCase() === "yes"
+        ? 1
+        : payment.extendedRebate.toLowerCase() === "no"
+          ? 0
+          : payment.extendedRebate,
+    adjust_payment: payment.adjustPayment,
     generic_collector: payment.genericCollector,
     remarks: withRemarkDateTime(remarks.trim()),
   }

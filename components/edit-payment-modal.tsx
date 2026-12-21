@@ -168,6 +168,8 @@ export function EditPaymentModal({
   const [installmentId, setInstallmentId] = useState("")
   const [minimumInvoiceNumberLeasing, setMinimumInvoiceNumberLeasing] = useState("")
   const [eligibleForRebate, setEligibleForRebate] = useState("")
+  const [extendedRebate, setExtendedRebate] = useState("")
+  const [adjustPayment, setAdjustPayment] = useState("")
   const [genericCollector, setGenericCollector] = useState("")
   const [locationId, setLocationId] = useState("")
   const [remarks, setRemarks] = useState("")
@@ -193,6 +195,8 @@ export function EditPaymentModal({
       minimumInvoiceNumberLeasing.trim() !==
         payment.minimumInvoiceNumberLeasing.trim() ||
       eligibleForRebate.trim() !== payment.eligibleForRebate.trim() ||
+      extendedRebate.trim() !== (payment.extendedRebate || "").trim() ||
+      adjustPayment.trim() !== String(payment.adjustPayment ?? 0) ||
       genericCollector.trim() !== payment.genericCollector.trim() ||
       locationId !== currentLocationId)
 
@@ -212,6 +216,8 @@ export function EditPaymentModal({
     setInstallmentId(payment.installmentId != null ? String(payment.installmentId) : "")
     setMinimumInvoiceNumberLeasing(payment.minimumInvoiceNumberLeasing)
     setEligibleForRebate(payment.eligibleForRebate)
+    setExtendedRebate(payment.extendedRebate || "")
+    setAdjustPayment(String(payment.adjustPayment ?? 0))
     setGenericCollector(payment.genericCollector)
     setLocationId(payment.locationId != null ? String(payment.locationId) : "")
     setRemarks("")
@@ -286,10 +292,15 @@ export function EditPaymentModal({
     const nextDocument = documentNumber.trim()
     const nextRemarks = remarks.trim()
     const amount = Number(maximumOfAmount)
+    const nextAdjustPayment = adjustPayment.trim() === "" ? 0 : Number(adjustPayment)
     const nextInstallmentId = Number(installmentId)
     const nextLocationId = Number(locationId)
     if (!nextDocument || !nextName || !Number.isFinite(amount)) {
       setError("Fill in the document number, name, and a valid amount.")
+      return
+    }
+    if (!Number.isFinite(nextAdjustPayment)) {
+      setError("Enter a valid adjust payment amount.")
       return
     }
     if (!Number.isFinite(nextInstallmentId) || nextInstallmentId <= 0) {
@@ -330,6 +341,8 @@ export function EditPaymentModal({
             selectedSalesOrder?.label || payment.minimumSalesOrderNumber,
           minimumInvoiceNumberLeasing: minimumInvoiceNumberLeasing.trim(),
           eligibleForRebate: eligibleForRebate.trim(),
+          extendedRebate: extendedRebate.trim(),
+          adjustPayment: nextAdjustPayment,
           genericCollector: genericCollector.trim(),
           location: selectedLocation?.label || payment.location,
           installmentId: nextInstallmentId,
@@ -441,12 +454,25 @@ export function EditPaymentModal({
                   <span className="text-sm font-semibold text-blue-950">Eligible for rebate</span>
                   <YesNoDropdown value={eligibleForRebate} onValueChange={setEligibleForRebate} />
                 </div>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-sm font-semibold text-blue-950">Extended rebate</span>
+                  <YesNoDropdown value={extendedRebate} onValueChange={setExtendedRebate} />
+                </div>
                 <label className="flex flex-col gap-1.5">
                   <span className="text-sm font-semibold text-blue-950">Generic collector</span>
                   <Input
                     value={genericCollector}
                     onChange={(event) => setGenericCollector(event.target.value)}
                     className="h-10 bg-white text-blue-950"
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-sm font-semibold text-blue-950">Adjust payment</span>
+                  <Input
+                    inputMode="decimal"
+                    value={adjustPayment}
+                    onChange={(event) => setAdjustPayment(event.target.value)}
+                    className="h-10 bg-white text-blue-950 tabular-nums"
                   />
                 </label>
                 <div className="flex flex-col gap-1.5 sm:col-span-2">

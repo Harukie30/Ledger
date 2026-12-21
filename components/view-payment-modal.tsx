@@ -76,6 +76,8 @@ export type ViewPayment = {
   minimumSalesOrderNumber: string
   minimumInvoiceNumberLeasing: string
   eligibleForRebate: string
+  extendedRebate: string
+  adjustPayment: number
   genericCollector: string
   location: string
   locationId?: number
@@ -192,6 +194,15 @@ export function ViewPaymentModal({
                   <ReadField
                     label="Eligible for rebate"
                     value={payment?.eligibleForRebate || "—"}
+                  />
+                  <ReadField
+                    label="Extended rebate"
+                    value={payment?.extendedRebate || "—"}
+                  />
+                  <ReadField
+                    label="Adjust payment"
+                    value={payment ? peso.format(payment.adjustPayment) : "—"}
+                    inputClassName="h-10 cursor-default bg-blue-50/60 text-blue-950 tabular-nums shadow-none focus-visible:ring-0"
                   />
                   <ReadField
                     label="Generic collector"

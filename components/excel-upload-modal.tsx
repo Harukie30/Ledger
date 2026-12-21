@@ -43,7 +43,8 @@ export const installmentColumns = [
   "Location",
   "Item class",
   "Rebate amount",
-  "Sales Order No. Internal ID",
+  "Extended rebate",
+  "SO Internal ID",
 ]
 
 export const paymentColumns = [
