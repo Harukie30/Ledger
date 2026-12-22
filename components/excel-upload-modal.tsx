@@ -55,6 +55,7 @@ export const paymentColumns = [
   "Maximum of Amount",
   "Memo (Main)",
   "Minimum of Sales Order Number - For DP",
+  "Minimum of Sales Order No. Internal ID",
   "Minimum of Invoice Number - Leasing",
   "Eligible For Rebate",
   "Extended Rebate",

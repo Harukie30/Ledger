@@ -4,6 +4,7 @@ export type UploadRow = Record<string, string | number | null>
 
 const installmentHeaders: Record<string, string> = {
   "internal id": "internal_id",
+  internal_id: "internal_id",
   "customer name": "customer_name",
   "first name": "first_name",
   firstname: "first_name",
@@ -55,6 +56,8 @@ const installmentHeaders: Record<string, string> = {
 }
 
 const paymentHeaders: Record<string, string> = {
+  "internal id": "internal_id",
+  internal_id: "internal_id",
   "document number": "document_number",
   date: "date",
   name: "name",
@@ -62,6 +65,9 @@ const paymentHeaders: Record<string, string> = {
   "maximum of amount": "maximum_of_amount",
   "memo (main)": "memo_main",
   "minimum of sales order number - for dp": "minimum_sales_order_number_for_dp",
+  "minimum of sales order no. internal id": "minimum_sales_order_no_internal_id",
+  "minimum of sales order no internal id": "minimum_sales_order_no_internal_id",
+  "minimum of sales order number internal id": "minimum_sales_order_no_internal_id",
   "minimum of invoice number - leasing": "minimum_invoice_number_leasing",
   "eligible for rebate": "eligible_for_rebate",
   "extended rebate": "extended_rebate",
