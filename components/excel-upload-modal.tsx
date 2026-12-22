@@ -57,6 +57,8 @@ export const paymentColumns = [
   "Minimum of Sales Order Number - For DP",
   "Minimum of Invoice Number - Leasing",
   "Eligible For Rebate",
+  "Extended Rebate",
+  "Adjust Payment",
   "Generic Collector",
   "Location",
 ]

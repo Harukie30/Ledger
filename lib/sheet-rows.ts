@@ -64,6 +64,10 @@ const paymentHeaders: Record<string, string> = {
   "minimum of sales order number - for dp": "minimum_sales_order_number_for_dp",
   "minimum of invoice number - leasing": "minimum_invoice_number_leasing",
   "eligible for rebate": "eligible_for_rebate",
+  "extended rebate": "extended_rebate",
+  extended_rebate: "extended_rebate",
+  "adjust payment": "adjust_payment",
+  adjust_payment: "adjust_payment",
   "generic collector": "generic_collector",
   location: "location",
 }
@@ -154,7 +158,10 @@ function cast(kind: "installment" | "payment", key: string, value: string | null
     return text
   }
   if (kind === "installment" && key === "term") return Number.parseInt(text, 10)
-  const amount = kind === "payment" ? key === "maximum_of_amount" : installmentAmounts.has(key)
+  const amount =
+    kind === "payment"
+      ? key === "maximum_of_amount" || key === "adjust_payment"
+      : installmentAmounts.has(key)
   if (amount) {
     const number = text.replace(/[^\d.-]/g, "")
     return number ? number : null
