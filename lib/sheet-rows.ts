@@ -164,6 +164,13 @@ function cast(kind: "installment" | "payment", key: string, value: string | null
     return text
   }
   if (kind === "installment" && key === "term") return Number.parseInt(text, 10)
+  if (
+    key === "minimum_sales_order_no_internal_id" ||
+    key === "sales_order_no_internal_id" ||
+    key === "internal_id"
+  ) {
+    return wholeId(text)
+  }
   const amount =
     kind === "payment"
       ? key === "maximum_of_amount" || key === "adjust_payment"
@@ -171,6 +178,18 @@ function cast(kind: "installment" | "payment", key: string, value: string | null
   if (amount) {
     const number = text.replace(/[^\d.-]/g, "")
     return number ? number : null
+  }
+  return text
+}
+
+function wholeId(value: string) {
+  const text = value.trim()
+  if (/^-?\d+\.0+$/.test(text)) return text.replace(/\.0+$/, "")
+  if (/^-?\d+(?:\.\d+)?e[+-]?\d+$/i.test(text) || /^-?\d+\.\d+$/.test(text)) {
+    const number = Number(text)
+    if (Number.isFinite(number) && Math.abs(number - Math.round(number)) < 1e-6) {
+      return String(Math.round(number))
+    }
   }
   return text
 }
