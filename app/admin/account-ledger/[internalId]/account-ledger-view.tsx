@@ -117,6 +117,8 @@ const paymentHistoryColumns = [
   "Remarks",
   "Validation / status",
   "Eligible for rebate",
+  "Extended Rebate",
+  "Adjustment Amount"
 ]
 
 const tabs = [
@@ -666,7 +668,8 @@ type BreakdownLine = {
   principal?: unknown
   interest?: unknown
   penalty?: unknown
-  rebate?: unknown
+  rebate?: unknown       // rebate shown in the Rebate column
+  rebate_used?: unknown  // rebate actually applied to this installment
   unpaid_before?: unknown
   months_late?: unknown
   new_months?: unknown
@@ -691,6 +694,8 @@ type PaymentLine = {
   remarks?: unknown
   status?: unknown
   isrebatable?: unknown
+  isextended_rebate?: unknown
+  adjustment_amount?: unknown
 }
 
 function BreakdownRow({ label, children }: { label: string; children: ReactNode }) {
@@ -727,6 +732,8 @@ function BreakdownDetails({ line }: { line: LedgerLine }) {
           const interest = Number(item.interest) || 0
           const principal = Number(item.principal) || 0
           const rebate = Number(item.rebate) || 0
+          const rebateUsed = Number(item.rebate_used ?? item.rebate) || 0
+          const rebateExcess = Math.max(0, rebate - rebateUsed)
           const excess = Number(item.cash_after) || 0
           return (
             <div key={index} className="flex flex-col gap-1 rounded-md bg-white/10 p-2">
@@ -755,8 +762,12 @@ function BreakdownDetails({ line }: { line: LedgerLine }) {
               <BreakdownRow label="2) Monthly paid">{money(interest + principal)}</BreakdownRow>
               <div className="text-blue-100">
                 Interest {money(interest)} first, then principal {money(principal)}
-                {rebate > 0 ? ` · includes rebate credit ${money(rebate)}` : ""}
+                {rebateUsed > 0 ? ` · includes rebate credit ${money(rebateUsed)}` : ""}
               </div>
+
+              {rebateExcess > 0 ? (
+                <BreakdownRow label="Rebate excess moves to the next due">{money(rebateExcess)}</BreakdownRow>
+              ) : null}
 
               <BreakdownRow label="Unpaid after this payment">{money(item.unpaid_after)}</BreakdownRow>
               {excess > 0 ? (
@@ -1151,6 +1162,8 @@ function readAccount(payload: unknown) {
     textOf(payment.remarks),
     textOf(payment.status),
     payment.isrebatable === true || payment.isrebatable === 1 ? "Yes" : "No",
+    payment.isextended_rebate === true || payment.isextended_rebate === 1 ? "Yes" : "No",
+    money(payment.adjustment_amount),
   ])
   return { id: textOf(account.id), customer, ledgerRows, payments, printRows, firstDueDate }
 }
