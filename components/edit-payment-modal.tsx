@@ -467,7 +467,7 @@ export function EditPaymentModal({
                   />
                 </label>
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-sm font-semibold text-blue-950">Adjust payment</span>
+                  <span className="text-sm font-semibold text-blue-950">Adjustment Amount</span>
                   <Input
                     inputMode="decimal"
                     value={adjustPayment}

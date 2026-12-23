@@ -200,7 +200,7 @@ export function ViewPaymentModal({
                     value={payment?.extendedRebate || "—"}
                   />
                   <ReadField
-                    label="Adjust payment"
+                    label="Adjustment Amount"
                     value={payment ? peso.format(payment.adjustPayment) : "—"}
                     inputClassName="h-10 cursor-default bg-blue-50/60 text-blue-950 tabular-nums shadow-none focus-visible:ring-0"
                   />
