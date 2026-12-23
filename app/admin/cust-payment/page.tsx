@@ -91,6 +91,12 @@ function textOf(value: unknown) {
   return typeof value === "string" || typeof value === "number" ? String(value) : ""
 }
 
+function flagText(value: unknown) {
+  if (value === true) return "1"
+  if (value === false) return "0"
+  return textOf(value)
+}
+
 function formatDate(value: string) {
   if (!value) return ""
   const date = new Date(`${value.slice(0, 10)}T00:00:00`)
@@ -219,9 +225,10 @@ function readPayment(item: unknown): PaymentRow | null {
     textOf(row.is_rebatable)
   const rebate = rebateRaw.toLowerCase()
   const extendedRaw =
-    textOf(row.extended_rebate) ||
-    textOf(row.extendedRebate) ||
-    textOf(row.is_extended_rebate)
+    flagText(row.isextended_rebate) ||
+    flagText(row.extended_rebate) ||
+    flagText(row.extendedRebate) ||
+    flagText(row.is_extended_rebate)
   const extended = extendedRaw.toLowerCase()
   const dateRaw = textOf(row.payment_date) || textOf(row.date)
   const editedByRecord =
@@ -307,7 +314,12 @@ function readPayment(item: unknown): PaymentRow | null {
           ? "No"
           : extendedRaw,
     adjustPayment:
-      Number(row.adjust_payment ?? row.adjustPayment ?? row.payment_adjustment) || 0,
+      Number(
+        row.adjustment_amount ??
+          row.adjust_payment ??
+          row.adjustPayment ??
+          row.payment_adjustment,
+      ) || 0,
     genericCollector: textOf(row.generic_collector),
     location: locationOf(row.location),
     locationId: relationId(row.location, row.location_id),
