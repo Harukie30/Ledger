@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react"
 import { CircleAlert } from "lucide-react"
 
 export function ModalError({
@@ -7,8 +8,16 @@ export function ModalError({
   title: string
   message: string
 }) {
+  const ref = useRef<HTMLDivElement>(null)
+
+  // Bring the error into view when the form is scrolled away from it.
+  useEffect(() => {
+    ref.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+  }, [message])
+
   return (
     <div
+      ref={ref}
       role="alert"
       className="flex gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-left shadow-sm"
     >

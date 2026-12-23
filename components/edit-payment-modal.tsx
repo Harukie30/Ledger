@@ -179,6 +179,7 @@ export function EditPaymentModal({
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
+  const [saveAttempt, setSaveAttempt] = useState(0)
 
   const currentInstallmentId = payment?.installmentId != null ? String(payment.installmentId) : ""
   const currentLocationId = payment?.locationId != null ? String(payment.locationId) : ""
@@ -199,6 +200,13 @@ export function EditPaymentModal({
       adjustPayment.trim() !== String(payment.adjustPayment ?? 0) ||
       genericCollector.trim() !== payment.genericCollector.trim() ||
       locationId !== currentLocationId)
+
+  // The server stores adjust payment in a signed INT column; larger values fail on save.
+  const adjustLimit = 2_147_483_647
+  const adjustTooHigh = Math.abs(Number(adjustPayment)) > adjustLimit
+  const adjustError = adjustTooHigh
+    ? `Adjust payment is too large. The limit is ${adjustLimit.toLocaleString("en-PH", { style: "currency", currency: "PHP" })}.`
+    : ""
 
   useEffect(() => {
     if (!hasChanges && remarks) setRemarks("")
@@ -288,6 +296,8 @@ export function EditPaymentModal({
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (!payment) return
+    // Remounts the error box so a repeated message scrolls into view again.
+    setSaveAttempt((count) => count + 1)
     const nextName = name.trim()
     const nextDocument = documentNumber.trim()
     const nextRemarks = remarks.trim()
@@ -301,6 +311,10 @@ export function EditPaymentModal({
     }
     if (!Number.isFinite(nextAdjustPayment)) {
       setError("Enter a valid adjust payment amount.")
+      return
+    }
+    if (adjustError) {
+      setError(adjustError)
       return
     }
     if (!Number.isFinite(nextInstallmentId) || nextInstallmentId <= 0) {
@@ -472,8 +486,14 @@ export function EditPaymentModal({
                     inputMode="decimal"
                     value={adjustPayment}
                     onChange={(event) => setAdjustPayment(event.target.value)}
-                    className="h-10 bg-white text-blue-950 tabular-nums"
+                    aria-invalid={adjustTooHigh}
+                    className="h-10 bg-white text-blue-950 tabular-nums aria-invalid:border-red-500"
                   />
+                  {adjustError ? (
+                    <span role="alert" className="text-xs text-red-700">
+                      {adjustError}
+                    </span>
+                  ) : null}
                 </label>
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
                   <span className="text-sm font-semibold text-blue-950">Location</span>
@@ -502,7 +522,11 @@ export function EditPaymentModal({
                 </label>
                 {error ? (
                   <div className="sm:col-span-2">
-                    <ModalError title="This payment was not saved" message={error} />
+                    <ModalError
+                      key={saveAttempt}
+                      title="This payment was not saved"
+                      message={error}
+                    />
                   </div>
                 ) : null}
               </div>
@@ -525,19 +549,21 @@ export function EditPaymentModal({
                           type="submit"
                           size="sm"
                           className="cursor-pointer bg-blue-800 px-3 text-white hover:bg-blue-900"
-                          disabled={saving || !payment || !hasChanges || !remarks.trim()}
+                          disabled={saving || !payment || !hasChanges || !remarks.trim() || adjustTooHigh}
                         >
                           {saving ? "Saving" : "Save"}
                         </Button>
                       </span>
                     </TooltipTrigger>
-                    {saving || !payment || !hasChanges || !remarks.trim() ? (
+                    {saving || !payment || !hasChanges || !remarks.trim() || adjustTooHigh ? (
                       <TooltipContent side="top">
                         {!payment || saving
                           ? "Saving is unavailable right now"
-                          : !hasChanges
-                            ? "Make a change before saving"
-                            : "Add remarks before saving"}
+                          : adjustTooHigh
+                            ? "Lower the adjust payment before saving"
+                            : !hasChanges
+                              ? "Make a change before saving"
+                              : "Add remarks before saving"}
                       </TooltipContent>
                     ) : null}
                   </Tooltip>
